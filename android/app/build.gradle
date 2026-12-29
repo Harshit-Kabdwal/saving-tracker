@@ -1,8 +1,31 @@
 plugins { id 'com.android.application' }
+
+def releaseKey = System.getenv('THREE65_KEYSTORE_PATH')
+def releasePassword = System.getenv('THREE65_KEYSTORE_PASSWORD')
+def releaseCode = (System.getenv('THREE65_VERSION_CODE') ?: '103').toInteger()
+def releaseName = System.getenv('THREE65_VERSION_NAME') ?: '1.2'
 android {
  namespace 'com.savingtracker.app'
  compileSdk 35
- defaultConfig { applicationId 'com.savingtracker.app'; minSdk 23; targetSdk 35; versionCode 2; versionName '1.1' }
+ defaultConfig {
+  applicationId 'com.savingtracker.app'
+  minSdk 23
+  targetSdk 35
+  versionCode releaseCode
+  versionName releaseName
+ }
+ signingConfigs {
+  release {
+   if (releaseKey && releasePassword) {
+    storeFile file(releaseKey)
+    storePassword releasePassword
+    keyAlias 'three65'
+    keyPassword releasePassword
+    storeType 'PKCS12'
+   }
+  }
+ }
+ buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
  sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('generated/webAssets').get().asFile] } }
 }
 tasks.register('copyWebAssets', Copy) {
@@ -10,3 +33,8 @@ tasks.register('copyWebAssets', Copy) {
  into(layout.buildDirectory.dir('generated/webAssets'))
 }
 tasks.named('preBuild').configure { dependsOn 'copyWebAssets' }
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+ doFirst {
+  if (!releaseKey || !releasePassword || !file(releaseKey).isFile()) throw new GradleException('Permanent Three65 signing key is required for release builds.')
+ }
+}
