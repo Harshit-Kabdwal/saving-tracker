@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.savingtracker.app'
+ compileSdk 35
+ defaultConfig { applicationId 'com.savingtracker.app'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+ sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('generated/webAssets').get().asFile] } }
+}
+tasks.register('copyWebAssets', Copy) {
+ from(rootProject.projectDir.parentFile) { include 'index.html', 'style.css', 'tracker.js', 'tracker.wasm' }
+ into(layout.buildDirectory.dir('generated/webAssets'))
+}
+tasks.named('preBuild').configure { dependsOn 'copyWebAssets' }
